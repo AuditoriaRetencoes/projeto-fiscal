@@ -1016,7 +1016,23 @@ const CORES_TRIBUTOS = Object.freeze({
     IRRF:'#577590', ISSQN:'#4F9689', INSS:'#C5A46D',
     IBS:'#A997BA', CBS:'#AAB5C0'
 });
-const COR_TOTAL_RETENCOES = '#407D8B';
+// Uma cor fixa por município, independentemente da posição no ranking.
+const CORES_MUNICIPIOS = Object.freeze({
+    'SAO FRANCISCO':'#527EB5',
+    'PORTEIRINHA':'#3C9B91',
+    'LONTRA':'#D5A252',
+    'SERRANOPOLIS DE MINAS':'#9B80BE',
+    'MONTEZUMA':'#D17E76',
+    'PAI PEDRO':'#62A9C4'
+});
+function corMunicipio(nome) {
+    const chave=normalizarTexto(nome).replace(/^MUNICIPIO\s+D[EO]\s+/,'').replace(/\s+/g,' ');
+    if(Object.prototype.hasOwnProperty.call(CORES_MUNICIPIOS,chave))return CORES_MUNICIPIOS[chave];
+    // Cores estáveis também para municípios adicionados futuramente.
+    let hash=0;
+    for(const letra of chave)hash=(Math.imul(hash,31)+letra.charCodeAt(0))>>>0;
+    return 'hsl('+(hash%360)+', 49%, 61%)';
+}
 const formataReal = valor => Number(valor).toLocaleString('pt-BR', {style:'currency',currency:'BRL'});
 let modoRetencoes = 'total';
 let dadosGraficoRetencoes = {municipios:[], tributos:[]};
@@ -1082,7 +1098,7 @@ function renderizarGraficoRetencoes() {
             if(!v)return;
             const largura=Math.abs(v)/amplitude*100;
             const segmento=document.createElement('span');segmento.className='retencoes-segment';
-            const cor=detalhe?CORES_TRIBUTOS[tributos[i]]:COR_TOTAL_RETENCOES;
+            const cor=detalhe?CORES_TRIBUTOS[tributos[i]]:corMunicipio(m.nome);
             segmento.style.backgroundColor=cor;
             segmento.style.width=largura+'%';
             if(v>=0){segmento.style.left=pos+'%';pos+=largura;}
