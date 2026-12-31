@@ -321,6 +321,61 @@
             .operator-row {padding:12px;}
         }
 
+        /* Recuperação manual: tabela gerencial, sem barras. */
+        .recuperacao-tabela-card {
+            background:#111b2b;border-color:#2a3a50;border-radius:16px;min-width:0;
+        }
+        .recuperacao-tabela-cabecalho {
+            display:flex;justify-content:space-between;align-items:flex-start;gap:16px;
+            flex-wrap:wrap;margin-bottom:22px;
+        }
+        .recuperacao-tabela-card .recuperacao-tabela-cabecalho h3 {
+            margin:0 0 5px;font-size:18px;color:#edf4fc;
+        }
+        .recuperacao-tabela-descricao {margin:0;color:#a9bacf;font-size:13px;line-height:1.45;}
+        .recuperacao-tabela-resumo {text-align:right;min-width:150px;}
+        .recuperacao-tabela-resumo span {display:block;color:#a9bacf;font-size:12px;margin-bottom:5px;}
+        .recuperacao-tabela-resumo strong {
+            display:block;font-size:clamp(24px,2vw,32px);font-weight:750;
+            color:#edf4fc;letter-spacing:-.025em;font-variant-numeric:tabular-nums;
+        }
+        .recuperacao-tabela {width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed;}
+        .recuperacao-tabela col:first-child {width:26%;}
+        .recuperacao-tabela col {width:18.5%;}
+        .recuperacao-tabela th,.recuperacao-tabela td {
+            text-align:right;padding:16px 12px;border-bottom:1px solid #28374c;
+            font-variant-numeric:tabular-nums;vertical-align:middle;
+        }
+        .recuperacao-tabela th:first-child {text-align:left;overflow-wrap:anywhere;}
+        .recuperacao-tabela thead th {padding-top:0;padding-bottom:12px;color:#a9bacf;font-size:13px;font-weight:650;}
+        .recuperacao-tabela tbody th {color:#e6edf5;font-weight:600;}
+        .recuperacao-tabela tbody td,.recuperacao-tabela tfoot td {color:#e6edf5;white-space:nowrap;}
+        .recuperacao-tabela .recuperacao-tabela-total {font-weight:750;color:#7cdbbc;}
+        .recuperacao-tabela .recuperacao-tabela-ausente {color:#a9bacf;}
+        .recuperacao-tabela tfoot tr {background:#192b3d;}
+        .recuperacao-tabela tfoot th,.recuperacao-tabela tfoot td {border-bottom:0;font-weight:700;}
+        .recuperacao-tabela tfoot th {border-radius:8px 0 0 8px;}
+        .recuperacao-tabela tfoot td:last-child {border-radius:0 8px 8px 0;}
+        .recuperacao-tabela-ponto {display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:2px;}
+        .recuperacao-tabela-ponto.irrf {background:#438bce;}
+        .recuperacao-tabela-ponto.issqn {background:#36a58e;}
+        .recuperacao-tabela-ponto.inss {background:#d1aa60;}
+        .recuperacao-tabela-rotulo {display:none;}
+        .recuperacao-tabela-nota {margin:12px 0 0;font-size:12px;color:#a9bacf;}
+        @media(max-width:800px) {
+            .recuperacao-tabela-card {padding:17px;}
+            .recuperacao-tabela-resumo {text-align:left;}
+            .recuperacao-tabela colgroup,.recuperacao-tabela thead {display:none;}
+            .recuperacao-tabela,.recuperacao-tabela tbody,.recuperacao-tabela tfoot {display:block;}
+            .recuperacao-tabela tr {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px;padding:14px 0;border-bottom:1px solid #28374c;}
+            .recuperacao-tabela th,.recuperacao-tabela td {padding:0;border:0;text-align:left;font-size:13px;}
+            .recuperacao-tabela th:first-child {grid-column:1/3;grid-row:1;}
+            .recuperacao-tabela .recuperacao-tabela-total {grid-column:3;grid-row:1;text-align:right;font-size:13px;white-space:normal;overflow-wrap:anywhere;}
+            .recuperacao-tabela-rotulo {display:block;color:#a9bacf;font-size:11px;font-weight:500;margin-bottom:5px;}
+            .recuperacao-tabela tfoot tr {padding:12px 8px;border-radius:8px;margin-top:6px;border:0;}
+            .recuperacao-tabela tbody td,.recuperacao-tabela tfoot td {white-space:normal;overflow-wrap:anywhere;}
+        }
+
         .cards-container {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
@@ -922,18 +977,35 @@
         </div>
 
 
-        <div class="chart-card">
-
-            <h3>
-                Valores de Recuperação Manual por Município (IRRF, ISSQN e INSS)
-            </h3>
-
-            <p id="avisoRecuperacao" role="status" style="display:none;color:#fbbf24;font-size:13px;line-height:1.6;margin:0 0 12px"></p>
-            <div class="canvas-container large">
-                <canvas id="chartRecuperacaoGeral"></canvas>
+        <section class="chart-card recuperacao-tabela-card" aria-labelledby="tituloRecuperacaoTabela">
+            <div class="recuperacao-tabela-cabecalho">
+                <div>
+                    <h3 id="tituloRecuperacaoTabela">Recuperação Manual por Município</h3>
+                    <p class="recuperacao-tabela-descricao">Do maior para o menor valor recuperado • Valores em R$</p>
+                </div>
+                <div class="recuperacao-tabela-resumo">
+                    <span>Total recuperado</span>
+                    <strong id="recuperacaoTabelaTotal" aria-live="polite">—</strong>
+                </div>
             </div>
-
-        </div>
+            <p id="avisoRecuperacao" role="status" style="display:none;color:#fbbf24;font-size:13px;line-height:1.6;margin:0 0 12px"></p>
+            <p id="recuperacaoTabelaEstado" role="status" class="recuperacao-tabela-descricao">Carregando recuperações...</p>
+            <div id="recuperacaoTabelaConteudo" hidden>
+                <table class="recuperacao-tabela" aria-labelledby="tituloRecuperacaoTabela">
+                    <colgroup><col><col><col><col><col></colgroup>
+                    <thead><tr>
+                        <th scope="col">Município</th>
+                        <th scope="col"><span class="recuperacao-tabela-ponto irrf" aria-hidden="true"></span>IRRF</th>
+                        <th scope="col"><span class="recuperacao-tabela-ponto issqn" aria-hidden="true"></span>ISSQN</th>
+                        <th scope="col"><span class="recuperacao-tabela-ponto inss" aria-hidden="true"></span>INSS</th>
+                        <th scope="col">Total (R$)</th>
+                    </tr></thead>
+                    <tbody id="recuperacaoTabelaLinhas"></tbody>
+                    <tfoot id="recuperacaoTabelaRodape"></tfoot>
+                </table>
+                <p id="recuperacaoTabelaNota" class="recuperacao-tabela-nota" hidden>— INSS não informado; os totais consideram os valores registrados.</p>
+            </div>
+        </section>
 
     </div>
 
@@ -1140,6 +1212,73 @@ function renderizarOperadores(mapOperadores) {
         track.append(fill);item.append(linha,meta,track);lista.append(item);
     });
 }
+function renderizarTabelaRecuperacao(mapa, chaves) {
+    const corpo = document.getElementById('recuperacaoTabelaLinhas');
+    const rodape = document.getElementById('recuperacaoTabelaRodape');
+    const conteudo = document.getElementById('recuperacaoTabelaConteudo');
+    const estado = document.getElementById('recuperacaoTabelaEstado');
+    const totalGeral = document.getElementById('recuperacaoTabelaTotal');
+    const nota = document.getElementById('recuperacaoTabelaNota');
+    corpo.replaceChildren();
+    rodape.replaceChildren();
+    const numero = v => Number.isFinite(Number(v)) ? Number(v) : 0;
+    const valores = chaves.map(nome => {
+        const dados = mapa[nome];
+        const irrf = numero(dados.irrf);
+        const issqn = numero(dados.issqn);
+        const inss = dados.inss == null ? null : numero(dados.inss);
+        return {nome, irrf, issqn, inss, total: irrf + issqn + (inss ?? 0)};
+    }).sort((a,b) => b.total - a.total || a.nome.localeCompare(b.nome,'pt-BR'));
+    if (!valores.length) {
+        conteudo.hidden = true;
+        totalGeral.textContent = '—';
+        estado.hidden = false;
+        estado.textContent = 'Nenhuma recuperação disponível para exibição.';
+        nota.hidden = true;
+        return;
+    }
+    const formato = new Intl.NumberFormat('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+    const subtotal = valores.reduce((a,v) => ({
+        irrf:a.irrf+v.irrf, issqn:a.issqn+v.issqn, inss:a.inss+(v.inss ?? 0),
+        total:a.total+v.total
+    }),{irrf:0,issqn:0,inss:0,total:0});
+    const temINSS = valores.some(v => v.inss !== null);
+    const faltaINSS = valores.some(v => v.inss === null);
+
+    function celulaValor(tributo, valor, total=false) {
+        const td = document.createElement('td');
+        if (total) td.className = 'recuperacao-tabela-total';
+        else {
+            const rotulo = criarElementoPainel('span','recuperacao-tabela-rotulo');
+            const ponto = criarElementoPainel('span','recuperacao-tabela-ponto '+tributo.toLowerCase());
+            ponto.setAttribute('aria-hidden','true');
+            rotulo.append(ponto,document.createTextNode(tributo));
+            td.append(rotulo);
+        }
+        if (valor === null) {
+            td.classList.add('recuperacao-tabela-ausente');
+            td.setAttribute('aria-label',tributo+' não informado');
+        }
+        td.append(document.createTextNode(valor === null ? '—' : total ? formataReal(valor) : formato.format(valor)));
+        return td;
+    }
+    function criarLinha(nome,v) {
+        const tr = document.createElement('tr');
+        const th = document.createElement('th');
+        th.scope = 'row';
+        th.textContent = nome;
+        tr.append(th,celulaValor('IRRF',v.irrf),celulaValor('ISSQN',v.issqn),
+            celulaValor('INSS',v.inss),celulaValor('Total',v.total,true));
+        return tr;
+    }
+    valores.forEach(v => corpo.append(criarLinha(nomeCurtoMunicipio(v.nome),v)));
+    rodape.append(criarLinha('Total geral',{...subtotal,inss:temINSS ? subtotal.inss : null}));
+    totalGeral.textContent = formataReal(subtotal.total);
+    nota.hidden = !faltaINSS;
+    estado.hidden = true;
+    conteudo.hidden = false;
+}
+
 function renderizarRankingMovimento(mapMovimentoMunicipio,mapNotasMunicipio) {
     const lista=document.getElementById('rankingMovimentoContainer');lista.replaceChildren();
     const registros=Object.entries(mapMovimentoMunicipio).sort((a,b)=>b[1]-a[1]);
@@ -2622,7 +2761,7 @@ async function carregarTudo() {
 
         /*
            =====================================================
-           GRÁFICO RECUPERAÇÃO MANUAL
+           TABELA RECUPERAÇÃO MANUAL
            =====================================================
         */
 
@@ -2649,156 +2788,7 @@ async function carregarTudo() {
             }
         }
 
-        const ctxRec = document.getElementById('chartRecuperacaoGeral');
-        if (!ctxRec) {
-            console.error('Canvas chartRecuperacaoGeral não encontrado.');
-            return;
-        }
-
-        chartsInstance.recuperacao =
-            new Chart(
-                ctxRec,
-                {
-
-                    type: 'bar',
-
-                    data: {
-
-                        labels:
-                            recMunKeys.map(nomeCurtoMunicipio),
-
-                        datasets: [
-
-                            {
-
-                                label:
-                                    'IRRF Recuperado',
-
-                                data:
-                                    recMunKeys.map(
-                                        m =>
-                                            mapRecMun[
-                                                m
-                                            ].irrf
-                                    ),
-
-                                backgroundColor: CORES_TRIBUTOS.IRRF,
-
-                                borderRadius:
-                                    6
-
-                            },
-
-
-                            {
-
-                                label:
-                                    'ISSQN Recuperado',
-
-                                data:
-                                    recMunKeys.map(
-                                        m =>
-                                            mapRecMun[
-                                                m
-                                            ].issqn
-                                    ),
-
-                                backgroundColor: CORES_TRIBUTOS.ISSQN,
-
-                                borderRadius:
-                                    6
-
-                            },
-
-                            {
-                                label: 'INSS Recuperado',
-                                data: recMunKeys.map(m => mapRecMun[m].inss),
-                                backgroundColor: CORES_TRIBUTOS.INSS,
-                                borderRadius: 6
-                            }
-
-                        ]
-
-                    },
-
-                    options: {
-
-                        responsive: true,
-
-                        maintainAspectRatio:
-                            false,
-
-                        layout: {
-
-                            padding: {
-
-                                top: 32,
-
-                                right: 10,
-
-                                left: 10,
-
-                                bottom: 5
-
-                            }
-
-                        },
-
-                        scales: {x:{grid:{display:false}},y:{beginAtZero:true}},
-                        plugins: {
-
-                            datalabels: {
-
-                                anchor: 'end',
-
-                                align: 'top',
-
-                                offset: 4,
-
-                                color:
-                                    '#f8fafc',
-
-                                font: {
-
-                                    weight:
-                                        'bold',
-
-                                    size: 12
-
-                                },
-
-                                formatter:
-                                    value => {
-
-                                        return value > 0
-                                            ?
-                                            'R$ ' +
-                                            Number(
-                                                value
-                                            ).toLocaleString(
-                                                'pt-BR',
-                                                {
-                                                    minimumFractionDigits: 0,
-                                                    maximumFractionDigits: 0
-                                                }
-                                            )
-                                            :
-                                            '';
-
-                                    }
-
-                            }
-
-                        }
-
-                    },
-
-                    plugins:
-                        [ChartDataLabels]
-
-                }
-            );
-
+        renderizarTabelaRecuperacao(mapRecMun, recMunKeys);
 
         atualizarHistoricoGraficos();
 
