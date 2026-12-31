@@ -235,6 +235,18 @@
             margin-bottom: 24px;
         }
 
+        #cardsRecuperacaoManual {
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        }
+
+        #cardsRecuperacaoManual .card:nth-child(3)::before {
+            background: var(--accent-primary);
+        }
+
+        #cardsRecuperacaoManual .card:nth-child(4)::before {
+            background: var(--accent-success);
+        }
+
         .card {
             background: var(--bg-card);
             padding: 22px;
@@ -762,6 +774,22 @@
         <div class="card">
 
             <h3>
+                INSS RECUPERADO
+            </h3>
+
+            <div
+                class="value"
+                id="valorInssRecuperado"
+            >
+                R$ 0,00
+            </div>
+
+        </div>
+
+
+        <div class="card">
+
+            <h3>
                 TOTAL RECUPERAÇÃO
             </h3>
 
@@ -844,7 +872,7 @@
         <div class="chart-card">
 
             <h3>
-                Valores de Recuperação Manual por Município (ISSQN vs IRRF)
+                Valores de Recuperação Manual por Município (IRRF, ISSQN e INSS)
             </h3>
 
             <p id="avisoRecuperacao" role="status" style="display:none;color:#fbbf24;font-size:13px;line-height:1.6;margin:0 0 12px"></p>
@@ -1803,7 +1831,8 @@ async function carregarTudo() {
             const municipio = item.municipio;
             mapRecMun[municipio] = {
                 irrf: converterValorMonetario(item.irrf ?? 0),
-                issqn: converterValorMonetario(item.issqn ?? 0)
+                issqn: converterValorMonetario(item.issqn ?? 0),
+                inss: item.inss == null ? null : converterValorMonetario(item.inss)
             };
         });
 
@@ -1816,6 +1845,8 @@ async function carregarTudo() {
         let irrfVal = 0;
 
         let issqnVal = 0;
+
+        let inssVal = 0;
 
 
         if (municipioFiltroAtivo) {
@@ -1840,6 +1871,8 @@ async function carregarTudo() {
                 issqnVal =
                     mapRecMun[munKey].issqn || 0;
 
+                inssVal = mapRecMun[munKey].inss || 0;
+
             }
 
         }
@@ -1852,6 +1885,7 @@ async function carregarTudo() {
                     irrfVal += val.irrf;
 
                     issqnVal += val.issqn;
+                    inssVal += val.inss || 0;
 
                 });
 
@@ -1860,7 +1894,8 @@ async function carregarTudo() {
 
         let totalVal =
             irrfVal +
-            issqnVal;
+            issqnVal +
+            inssVal;
 
 
         document.getElementById(
@@ -1887,6 +1922,12 @@ async function carregarTudo() {
                     maximumFractionDigits: 2
                 }
             );
+
+
+        document.getElementById(
+            'valorInssRecuperado'
+        ).textContent =
+            inssVal.toLocaleString('pt-BR', {style:'currency',currency:'BRL'});
 
 
         document.getElementById(
@@ -2946,6 +2987,13 @@ async function carregarTudo() {
                                 borderRadius:
                                     6
 
+                            },
+
+                            {
+                                label: 'INSS Recuperado',
+                                data: recMunKeys.map(m => mapRecMun[m].inss),
+                                backgroundColor: '#3b82f6',
+                                borderRadius: 6
                             }
 
                         ]
@@ -3078,15 +3126,15 @@ function atualizarHistoricoGraficos(){
  const meses=[...new Set([...Object.keys(ret),...Object.keys(rec)])].filter(m=>/^\d{4}-(0[1-9]|1[0-2])$/.test(m)&&(!ini||m>=ini)&&(!fim||m<=fim)).sort();
  const aviso=document.getElementById('historicoAviso');
  if(ini&&fim&&ini>fim){aviso.textContent='O início do período não pode ser posterior ao fim.';return}
- aviso.textContent=meses.length?'Meses disponíveis: '+meses.join(' · ')+'. Meses não registrados não são tratados como zero.':'Nenhum histórico salvo para o período. Os gráficos serão preenchidos a partir dos próximos lançamentos.';
+ aviso.textContent=meses.length?'Meses disponíveis: '+meses.join(' · ')+'. Meses não registrados não são tratados como zero. O histórico de INSS recuperado considera apenas lançamentos informados.':'Nenhum histórico salvo para o período. Os gráficos serão preenchidos a partir dos próximos lançamentos.';
  const filtrado=normalizarTexto(municipioFiltroAtivo||'');
- function valores(mes,tipo,campo){const item=(tipo==='ret'?ret:rec)[mes];if(!item)return null;const municipios=item.municipios||{};const lista=Object.values(municipios).filter(v=>v&&(!filtrado||normalizarTexto(v.municipio||'')===filtrado));if(!lista.length)return null;return lista.reduce((s,v)=>s+historicoNumero(v[campo]),0)}
+ function valores(mes,tipo,campo){const item=(tipo==='ret'?ret:rec)[mes];if(!item)return null;const municipios=item.municipios||{};const lista=Object.values(municipios).filter(v=>v&&(!filtrado||normalizarTexto(v.municipio||'')===filtrado));const informados=tipo==='rec'&&campo==='inss'?lista.filter(v=>v[campo]!=null&&v[campo]!=='' ):lista;if(!informados.length)return null;return informados.reduce((s,v)=>s+historicoNumero(v[campo]),0)}
  const cores={irrf:'#f59e0b',issqn:'#10b981',inss:'#3b82f6',ibs:'#a78bfa',cbs:'#f472b6'};
  function desenhar(id,chave,campos,tipo){if(chartsInstance[chave])chartsInstance[chave].destroy();chartsInstance[chave]=new Chart(document.getElementById(id),{type:'line',data:{labels:meses,datasets:campos.map(([campo,nome])=>({label:nome,data:meses.map(m=>valores(m,tipo,campo)),borderColor:cores[campo],backgroundColor:cores[campo],spanGaps:false,tension:.25,pointRadius:5,borderWidth:3}))},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},scales:{y:{beginAtZero:true,ticks:{callback:v=>'R$ '+Number(v).toLocaleString('pt-BR')}}},plugins:{legend:{position:'top'},tooltip:{callbacks:{label:ctx=>ctx.dataset.label+': '+(ctx.parsed.y===null?'sem dados':ctx.parsed.y.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}))}}}}});}
  desenhar('chartHistoricoRetencoes','historicoRet',[['irrf','IRRF'],['issqn','ISSQN'],['inss','INSS'],['ibs','IBS'],['cbs','CBS']],'ret');
- desenhar('chartHistoricoRecuperacoes','historicoRec',[['irrf','IRRF recuperado'],['issqn','ISSQN recuperado']],'rec');
+ desenhar('chartHistoricoRecuperacoes','historicoRec',[['irrf','IRRF recuperado'],['issqn','ISSQN recuperado'],['inss','INSS recuperado']],'rec');
  document.getElementById('historicoTendenciaRet').textContent=['IRRF','ISSQN','INSS','IBS','CBS'].map(n=>n+': '+tendenciaHistorico(meses.map(m=>valores(m,'ret',n.toLowerCase())))).join(' | ');
- document.getElementById('historicoTendenciaRec').textContent=['IRRF','ISSQN'].map(n=>n+': '+tendenciaHistorico(meses.map(m=>valores(m,'rec',n.toLowerCase())))).join(' | ');
+ document.getElementById('historicoTendenciaRec').textContent=['IRRF','ISSQN','INSS'].map(n=>n+': '+tendenciaHistorico(meses.map(m=>valores(m,'rec',n.toLowerCase())))).join(' | ');
 }
 async function carregarHistoricoFiscal(){try{const snap=await firebase.database().ref('historico_fiscal').once('value');historicoCache=snap.val()||{retencoes:{},recuperacoes:{}};atualizarHistoricoGraficos()}catch(e){document.getElementById('historicoAviso').textContent='Erro ao carregar histórico: '+e.message;console.error(e)}}
 document.getElementById('btnAtualizarHistorico').addEventListener('click',atualizarHistoricoGraficos);
